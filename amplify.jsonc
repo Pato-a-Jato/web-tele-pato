@@ -1,0 +1,7 @@
+{
+    "deploy": {
+        "install": "true",
+        "build": "python3 scripts/configure_build.py",
+        "output_directory": "dist"
+    }
+}
