@@ -1,0 +1,10 @@
+version: 1
+frontend:
+  phases:
+    build:
+      commands:
+        - python3 scripts/configure_build.py
+  artifacts:
+    baseDirectory: dist
+    files:
+      - '**/*'

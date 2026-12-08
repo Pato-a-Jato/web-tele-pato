@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const source=await readFile(new URL('../site/status.js',import.meta.url),'utf8');
+const {streamStatus}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const input={now:100000,latest:95000,live:true,apiState:'ok'};
+assert.equal(streamStatus(input).tone,'good');
+assert.equal(streamStatus({...input,latest:70000}).text,'Sem dados recentes');
+assert.equal(streamStatus({...input,latest:0}).text,'Sem registros');
+assert.equal(streamStatus({...input,live:false}).text,'Histórico');
+assert.equal(streamStatus({...input,apiState:'error'}).text,'Estado não confirmado');
+assert.equal(streamStatus({...input,apiState:'idle'}).text,'Aguardando consulta');
+assert.equal(streamStatus({...input,simulation:true}).text,'Simulação');
+assert.equal(streamStatus({...input,latest:110000}).text,'Relógio divergente');
+console.log('8 testes de estado aprovados');

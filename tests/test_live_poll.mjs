@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {mergeChanged,pollDelay} from '../site/data.js';
+const a={sk:'a',timestamp_ms:1000,rpm:0};
+const b={sk:'b',timestamp_ms:2000,rpm:50};
+const prev=[a,b];
+assert.equal(mergeChanged(prev,[{...b}],0,3000),prev);
+assert.deepEqual(mergeChanged(prev,[{...a,rpm:100}],0,3000),[{...a,rpm:100},b]);
+assert.deepEqual(mergeChanged(prev,[],1500,3000),[b]);
+assert.equal(mergeChanged(prev,[{sk:'c',timestamp_ms:3000}],0,3000).length,3);
+assert.equal(mergeChanged(prev,[{sk:'late',timestamp_ms:1500}],0,3000)[1].sk,'late');
+assert.equal(pollDelay(1000,200),800);
+assert.equal(pollDelay(1000,1400),0);
+assert.equal(pollDelay(1000,200,1),2000);
+assert.equal(pollDelay(1000,200,20),30000);
+console.log('9 verificações: merge incremental, atraso e cadência aprovadas');

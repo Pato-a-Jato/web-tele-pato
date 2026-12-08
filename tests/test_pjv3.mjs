@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {splitTelemetry,validGPS,fetchTelemetry,merge} from '../site/data.js';
+import {CONFIG} from '../site/config.js';
+import {sessionRequest} from '../site/sessions.js';
+const a={pk:'d',sk:'a',timestamp_ms:1796518408972,boot_id:1,sequence:1,rpm:0,velocidade_kmh:0,gps_fix:true,latitude:-20,longitude:-50,altitude_m:800,velocidade_gps_kmh:5.4,satelites:8,gps_utc_epoch:1796518408};
+const b={...a,sk:'b',timestamp_ms:a.timestamp_ms+5000,gps_fix:false};
+const x=splitTelemetry([a,b]);assert.equal(x.can.length,2);assert.equal(x.gps.length,2);assert.equal(x.can[0].velocidade_kmh,0);assert.equal(x.gps[0].velocidade_kmh,5.4);assert.equal(x.gps[0].gps_timestamp_ms,1796518408000);assert.equal(x.gps[0].satelites_usados,8);assert.equal(x.gps[0].fix,1);assert(validGPS(x.gps[0]));assert(!validGPS(x.gps[1]));assert.equal(x.gps[1].latitude,undefined);assert.equal(x.gps[1].fix,0);assert.equal(merge(x.can,x.can,0,Infinity).length,2);
+CONFIG.apiBase='https://example.invalid';let calls=[];
+globalThis.fetch=async(url,opts)=>{calls.push([url,opts]);return {ok:true,json:async()=>calls.length===1?{items:[b],next_cursor:'next'}:{items:[a],next_cursor:null}}};
+const y=await fetchTelemetry(a.timestamp_ms,b.timestamp_ms);assert.equal(calls.length,2);assert(calls[0][0].includes('kind=TELEMETRIA'));assert(calls[1][0].includes('cursor=next'));assert.equal(calls[0][1].headers,undefined);assert.equal(y.can.length,2);assert.equal(y.gps.length,2);
+let opts;globalThis.fetch=async(url,o)=>{opts=o;return {ok:true,json:async()=>({session:{id:'x'}})}};await sessionRequest('/sessions',{name:'Teste'});assert.equal(opts.method,'POST');assert.equal(opts.headers.Authorization,undefined);assert.equal(opts.headers['Content-Type'],'application/json');console.log('21 verificações PJ v3 / API pública aprovadas');

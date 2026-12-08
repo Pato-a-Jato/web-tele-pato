@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {moveMetric,removeMetric} from '../site/metric-layout.js';
+const original=['rpm','tps','speed','lambda'];
+assert.deepEqual(moveMetric(original,'rpm','speed'),['tps','speed','rpm','lambda']);
+assert.deepEqual(moveMetric(original,'lambda','tps'),['rpm','lambda','tps','speed']);
+assert.deepEqual(moveMetric(original,'rpm','rpm'),original);
+assert.deepEqual(moveMetric(original,'missing','rpm'),original);
+assert.deepEqual(moveMetric(original,'rpm','missing'),original);
+assert.deepEqual(removeMetric(original,'tps'),['rpm','speed','lambda']);
+assert.deepEqual(removeMetric(['rpm'],'rpm'),['rpm']);
+assert.deepEqual(original,['rpm','tps','speed','lambda']);
+console.log('8 testes de organização dos indicadores aprovados');

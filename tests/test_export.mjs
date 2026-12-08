@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {Script} from 'node:vm';
+import {selectedRows,csvText,htmlReport} from '../site/export.js';
+const specs=[{id:'rpm',key:'rpm',source:'CAN',label:'RPM',unit:'rpm'},{id:'gps_speed',key:'velocidade_kmh',source:'GPS',label:'GNSS',unit:'km/h'}];
+const can=[{timestamp_ms:1000,boot_id:1,sequence:1,rpm:0,lambda_raw:1234},{timestamp_ms:3000,boot_id:1,sequence:2,rpm:2500}];
+const gps=[{timestamp_ms:2000,boot_id:1,sequence:1,velocidade_kmh:20,latitude:1.234}];
+const rows=selectedRows(can,gps,specs);
+assert.deepEqual(rows.map(r=>r.source),['CAN','GPS','CAN']);
+assert.equal(rows[0].values.rpm,0);
+assert(!JSON.stringify(rows).includes('lambda_raw'));
+assert(!JSON.stringify(rows).includes('latitude'));
+const csv=csvText(rows,specs);assert(csv.startsWith('source,timestamp_ms,timestamp_utc,boot_id,sequence,rpm,gps_speed'));
+assert(csv.includes(',1,1,0,\r\n'));assert.equal(selectedRows(can,gps,[specs[0]]).length,2);
+const html=htmlReport(rows,specs,{title:'</script><script>alert(1)</script>',note:'simulação',maxAge:20000});
+assert.equal((html.match(/<script>/g)||[]).length,1);assert(!html.includes('alert(1)</script>'));assert(html.includes('id="combined"'));
+const js=html.match(/<script>([\s\S]*)<\/script>/)[1];new Script(js);assert.throws(()=>htmlReport([],specs,{}));
+console.log('11 verificações de exportação aprovadas');

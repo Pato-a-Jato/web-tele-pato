@@ -1,0 +1,9 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Action": "dynamodb:Query",
+    "Resource": "arn:aws:dynamodb:us-east-2:SEU_ACCOUNT_ID:table/patoajato-telemetria",
+    "Condition": {"ForAllValues:StringLike": {"dynamodb:LeadingKeys": ["LilyGo-A7670E#CAN#*", "LilyGo-A7670E#GPS#*"]}, "Null": {"dynamodb:LeadingKeys": "false"}}
+  }]
+}

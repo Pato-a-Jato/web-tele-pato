@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {temporalEngine} from '../site/temporal-chart.js';
+const e=temporalEngine();
+const specs=[{id:'rpm',label:'RPM',unit:'RPM',source:'CAN'},{id:'tps',label:'TPS',unit:'%',source:'CAN'},{id:'oil',label:'Óleo',unit:'°C',source:'CAN'},{id:'air',label:'Ar',unit:'°C',source:'CAN'},{id:'speed',label:'GPS',unit:'km/h',source:'GPS'},{id:'lat',label:'Lat',unit:'°',source:'GPS'}];
+const rows=[{source:'CAN',timestamp_ms:1000,boot_id:1,values:{rpm:0,tps:0,oil:60,air:20}},{source:'GPS',timestamp_ms:1500,boot_id:1,values:{speed:15,lat:-25.1234567}},{source:'CAN',timestamp_ms:2000,boot_id:1,values:{rpm:2500,tps:84,oil:81,air:25}},{source:'GPS',timestamp_ms:3000,boot_id:1,values:{speed:23,lat:-25.124}}];
+const series=e.prepare(specs,rows),g=e.groups(series);
+assert.equal(g.length,5);assert.equal(g.find(g=>g.label==='°C').series.length,2);
+assert(g.find(g=>g.label==='RPM').max>=2500);assert(g.find(g=>g.label==='°').min<0);
+assert.equal(e.tooltip(series,1000,1000)[0].sample.v,0);
+assert.equal(e.tooltip(series,1700,1000)[0].sample.v,0);
+assert.equal(e.tooltip(series,1700,1000)[4].sample.v,15);
+assert.equal(e.tooltip(series,1700,1000)[2].sample.v,60);
+assert.equal(e.tooltip(series,5000,1000)[4].sample,null);
+assert.equal(e.tooltip(series,500,1000)[0].sample,null);
+const l=e.layout(series,800,[1000,3000]);assert.equal(l.timeAt(l.x(2000)),2000);assert(l.height>600);
+assert.deepEqual(e.ticks(1000,1000,5),[1000]);assert(e.ticks(1000,60000,5).length>2);
+assert(e.formatTime(Date.UTC(2026,11,6,16,0,1,123)).includes('13:00:01'));
+assert(e.groups(e.prepare([{id:'x',unit:'°C',source:'CAN'}],[{source:'CAN',timestamp_ms:1,values:{x:0}}]))[0].max>0);
+// Smoke-test paint with a fake canvas, including isolated samples and all axes.
+const calls=[];const ctx=new Proxy({}, {get(o,k){if(k==='measureText')return t=>({width:String(t).length*6});if(k in o)return o[k];return (...a)=>calls.push([k,...a]);},set(o,k,v){o[k]=v;return true;}});
+const canvas={style:{},getContext:()=>ctx};e.paint(canvas,l,2000);assert(calls.some(c=>c[0]==='fillText'&&c[1]==='RPM'));assert(calls.some(c=>c[0]==='fillText'&&c[1]==='°C'));assert(calls.some(c=>c[0]==='fillText'&&c[1]==='Tempo de recepção AWS · Brasília'));assert(calls.some(c=>c[0]==='lineTo'));
+console.log('20 verificações do gráfico temporal aprovadas');

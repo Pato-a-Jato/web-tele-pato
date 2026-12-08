@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const src=await readFile(new URL('../site/replay.js',import.meta.url),'utf8');
+const {atOrBefore,snapshot,elapsed}=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'));
+const c=[{timestamp_ms:1000,rpm:100},{timestamp_ms:6000,rpm:300}],g=[{timestamp_ms:4000,fix:3}];
+assert.equal(atOrBefore(c,999),null);
+assert.equal(atOrBefore(c,5000).rpm,100);
+assert.equal(atOrBefore(c,6000).rpm,300);
+assert.equal(atOrBefore(c,26001),null);
+assert.equal(snapshot(c,g,6500).delta,2000);
+assert.equal(snapshot(c,g,3000).gps,null);
+assert.equal(elapsed(3661999),'01:01:01');
+assert.equal(elapsed(-1),'00:00:00');
+console.log('8 testes de reprodução aprovados');
